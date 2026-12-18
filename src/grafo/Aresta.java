@@ -1,5 +1,6 @@
 package grafo;
 
+// Considerando o grafo multivalorado, coleguinha
 public class Aresta {
     private Object valor;
     private Vertice origem;

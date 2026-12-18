@@ -5,27 +5,23 @@ import java.util.ArrayList;
 public class Grafo {
     private ArrayList<Vertice> listaVertices;
     private ArrayList<Aresta> listaArestas;
-    // Matriz de adjacência: cada célula é um ArrayList de Aresta (permite arestas paralelas)
-    private ArrayList<ArrayList<ArrayList<Aresta>>> matrizAdjacencia;
+    private ArrayList<Aresta>[][] matrizAdjacencia;
 
     public Grafo() {
         this.listaVertices = new ArrayList<>();
         this.listaArestas = new ArrayList<>();
-        this.matrizAdjacencia = new ArrayList<>();
+        this.matrizAdjacencia = new ArrayList[0][0];
     }
 
     // ===================================
     // MÉTODOS DE ACESSO SIMPLIFICADO
     // ===================================
 
-    // Retorna um array armazenando os vértices finais da aresta e
-    // (Sem Generics, não precisa de @SuppressWarnings("unchecked"))
     public Vertice[] finalVertices(Aresta e) {
         validarAresta(e);
         return new Vertice[]{e.getOrigem(), e.getDestino()};
     }
 
-    // Retorna o vértice oposto de v em e
     public Vertice oposto(Vertice v, Aresta e) {
         validarVertice(v);
         validarAresta(e);
@@ -39,7 +35,6 @@ public class Grafo {
         }
     }
 
-    // Retorna true se v e w são adjacentes
     public boolean eAdjacente(Vertice v, Vertice w) {
         validarVertice(v);
         validarVertice(w);
@@ -47,46 +42,43 @@ public class Grafo {
         int i = v.getIndice();
         int j = w.getIndice();
 
-        boolean temDeVParaW = !matrizAdjacencia.get(i).get(j).isEmpty();
-        boolean temDeWParaV = !matrizAdjacencia.get(j).get(i).isEmpty();
-
-        return temDeVParaW || temDeWParaV;
+        return !matrizAdjacencia[i][j].isEmpty() || !matrizAdjacencia[j][i].isEmpty();
     }
 
-    // Substitui o elemento armazenado do vértice v com x
     public void substituir(Vertice v, Object x) {
         validarVertice(v);
         v.setValor(x);
     }
 
-    // Substitui o elemento armazenado na aresta e com x
     public void substituir(Aresta e, Object x) {
         validarAresta(e);
         e.setValor(x);
     }
 
-    // Insere e retorna um novo vértice armazenando o elemento o
     public Vertice inserirVertice(Object o) {
-        int novoIndice = listaVertices.size();
-        Vertice novoVertice = new Vertice(o, novoIndice);
+        int antigoTamanho = listaVertices.size();
+        int novoTamanho = antigoTamanho + 1;
+
+        Vertice novoVertice = new Vertice(o, antigoTamanho);
         listaVertices.add(novoVertice);
 
-        // Adiciona uma nova coluna (célula vazia) em todas as linhas já existentes
-        for (int i = 0; i < matrizAdjacencia.size(); i++) {
-            matrizAdjacencia.get(i).add(new ArrayList<>());
+        // Cria uma nova matriz com +1 linha e +1 coluna
+        ArrayList<Aresta>[][] novaMatriz = new ArrayList[novoTamanho][novoTamanho];
+
+        for (int i = 0; i < novoTamanho; i++) {
+            for (int j = 0; j < novoTamanho; j++) {
+                if (i < antigoTamanho && j < antigoTamanho) {
+                    novaMatriz[i][j] = matrizAdjacencia[i][j];
+                } else {
+                    novaMatriz[i][j] = new ArrayList<>();
+                }
+            }
         }
 
-        // Cria a nova linha com tamanho igual ao novo número de vértices
-        ArrayList<ArrayList<Aresta>> novaLinha = new ArrayList<>();
-        for (int i = 0; i < listaVertices.size(); i++) {
-            novaLinha.add(new ArrayList<>());
-        }
-        matrizAdjacencia.add(novaLinha);
-
+        matrizAdjacencia = novaMatriz;
         return novoVertice;
     }
 
-    // Insere e retorna uma nova aresta não-dirigida (v, w) armazenando o elemento o
     public Aresta inserirAresta(Vertice v, Vertice w, Object o) {
         validarVertice(v);
         validarVertice(w);
@@ -95,95 +87,93 @@ public class Grafo {
         int i = v.getIndice();
         int j = w.getIndice();
 
-        matrizAdjacencia.get(i).get(j).add(novaAresta);
-
-        // Espelha em [j][i] se não for laço
+        matrizAdjacencia[i][j].add(novaAresta);
         if (i != j) {
-            matrizAdjacencia.get(j).get(i).add(novaAresta);
+            matrizAdjacencia[j][i].add(novaAresta);
         }
 
         listaArestas.add(novaAresta);
         return novaAresta;
     }
 
-    // Remove o vértice v (e todas as arestas incidentes) e retorna o elemento armazenado em v
     public Object removeVertice(Vertice v) {
         validarVertice(v);
 
-        int indiceRemover = v.getIndice();
+        int idxRemover = v.getIndice();
         Object valorRemovido = v.getValor();
 
-        // 1. Remove todas as arestas incidentes ao vértice v
+        // Remove todas as arestas ligadas a esse vértice
         ArrayList<Aresta> incidentes = arestasIncidentes(v);
         for (int i = 0; i < incidentes.size(); i++) {
             removeAresta(incidentes.get(i));
         }
 
-        // 2. Remove a linha correspondente na matriz
-        matrizAdjacencia.remove(indiceRemover);
+        int novoTamanho = listaVertices.size() - 1;
+        ArrayList<Aresta>[][] novaMatriz = new ArrayList[novoTamanho][novoTamanho];
 
-        // 3. Remove a coluna correspondente em todas as linhas restantes
-        for (int i = 0; i < matrizAdjacencia.size(); i++) {
-            matrizAdjacencia.get(i).remove(indiceRemover);
+        int novaLinha = 0;
+        for (int i = 0; i < listaVertices.size(); i++) {
+            if (i == idxRemover) continue;
+
+            int novaColuna = 0;
+            for (int j = 0; j < listaVertices.size(); j++) {
+                if (j == idxRemover) continue;
+
+                novaMatriz[novaLinha][novaColuna] = matrizAdjacencia[i][j];
+                novaColuna++;
+            }
+            novaLinha++;
         }
 
-        // 4. Remove o vértice da lista e atualiza os índices dos demais
-        listaVertices.remove(indiceRemover);
-        for (int i = indiceRemover; i < listaVertices.size(); i++) {
+        matrizAdjacencia = novaMatriz;
+
+        // Remove da lista e reajusta os índices
+        listaVertices.remove(idxRemover);
+        for (int i = idxRemover; i < listaVertices.size(); i++) {
             listaVertices.get(i).setIndice(i);
         }
 
-        // Invalida o índice do vértice removido
         v.setIndice(-1);
-
         return valorRemovido;
     }
 
-    // Remove a aresta e, retornando o elemento armazenado
     public Object removeAresta(Aresta e) {
         validarAresta(e);
 
         int i = e.getOrigem().getIndice();
         int j = e.getDestino().getIndice();
 
-        matrizAdjacencia.get(i).get(j).remove(e);
-
-        // Se for não-dirigida e não for laço, remove também da célula espelhada
+        matrizAdjacencia[i][j].remove(e);
         if (!e.eDirecionada() && i != j) {
-            matrizAdjacencia.get(j).get(i).remove(e);
+            matrizAdjacencia[j][i].remove(e);
         }
 
         listaArestas.remove(e);
         return e.getValor();
     }
 
-    // ====================================
+    // ======================================
     // MÉTODOS ITERADORES SIMPLIFICADOS
-    // ====================================
+    // ======================================
 
-    // Retorna uma coleção de todas as arestas incidentes ao vértice v
     public ArrayList<Aresta> arestasIncidentes(Vertice v) {
         validarVertice(v);
 
-        int indice = v.getIndice();
+        int idx = v.getIndice();
         ArrayList<Aresta> incidentes = new ArrayList<>();
 
-        // Percorre a linha do vértice v (arestas saindo de v e não-dirigidas)
-        for (int j = 0; j < matrizAdjacencia.get(indice).size(); j++) {
-            ArrayList<Aresta> celula = matrizAdjacencia.get(indice).get(j);
-            for (int k = 0; k < celula.size(); k++) {
-                Aresta e = celula.get(k);
+        // Percorre a linha
+        for (int j = 0; j < matrizAdjacencia.length; j++) {
+            for (Aresta e : matrizAdjacencia[idx][j]) {
                 if (!incidentes.contains(e)) {
                     incidentes.add(e);
                 }
             }
         }
 
-        // Percorre a coluna do vértice v (arestas direcionadas chegando em v)
-        for (int i = 0; i < matrizAdjacencia.size(); i++) {
-            ArrayList<Aresta> celula = matrizAdjacencia.get(i).get(indice);
-            for (int k = 0; k < celula.size(); k++) {
-                Aresta e = celula.get(k);
+        // Percorre a coluna 
+        for (int i = 0; i < matrizAdjacencia.length; i++) {
+            for (Aresta e : matrizAdjacencia[i][idx]) {
                 if (!incidentes.contains(e)) {
                     incidentes.add(e);
                 }
@@ -193,27 +183,23 @@ public class Grafo {
         return incidentes;
     }
 
-    // Retorna uma coleção de todos os vértices no grafo
     public ArrayList<Vertice> vertices() {
         return new ArrayList<>(listaVertices);
     }
 
-    // Retorna uma coleção de todas as arestas no grafo
     public ArrayList<Aresta> arestas() {
         return new ArrayList<>(listaArestas);
     }
 
-    // =================================
+    // ==================================
     // MÉTODOS DO TAD GRAFO DIRIGIDO
-    // =================================
+    // ==================================
 
-    // Testa se a aresta é direcionada
     public boolean eDirecionado(Aresta e) {
         validarAresta(e);
         return e.eDirecionada();
     }
 
-    // Insere uma nova aresta dirigida com origem em v e destino em w armazenando o elemento o
     public Aresta inserirArestaDirecionada(Vertice v, Vertice w, Object o) {
         validarVertice(v);
         validarVertice(w);
@@ -222,16 +208,15 @@ public class Grafo {
         int i = v.getIndice();
         int j = w.getIndice();
 
-        // Por ser dirigida, é inserida apenas em [origem][destino]
-        matrizAdjacencia.get(i).get(j).add(novaAresta);
+        matrizAdjacencia[i][j].add(novaAresta);
         listaArestas.add(novaAresta);
 
         return novaAresta;
     }
 
-    // ======================
+    // =======================
     // MÉTODOS AUXILIARES
-    // ======================
+    // =======================
 
     private void validarVertice(Vertice v) {
         if (v == null || v.getIndice() < 0 || v.getIndice() >= listaVertices.size()
@@ -257,7 +242,7 @@ public class Grafo {
         for (int i = 0; i < listaVertices.size(); i++) {
             System.out.print(listaVertices.get(i) + "\t");
             for (int j = 0; j < listaVertices.size(); j++) {
-                System.out.print(matrizAdjacencia.get(i).get(j).size() + "\t");
+                System.out.print(matrizAdjacencia[i][j].size() + "\t");
             }
             System.out.println();
         }
