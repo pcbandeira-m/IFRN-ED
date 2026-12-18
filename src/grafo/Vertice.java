@@ -1,29 +1,28 @@
 package grafo;
 
-public class Vertice<V> {
-    private V valor;
-    private int índice; // Posição (linha/coluna) na matriz de adjacência
+public class Vertice {
+    private Object valor;
+    private int indice; // Posição (linha/coluna) na matriz de adjacência
 
-    public Vertice(V valor, int índice) {
+    public Vertice(Object valor, int indice) {
         this.valor = valor;
-        this.índice = índice;
+        this.indice = indice;
     }
 
-    public V getValor() {
+    public Object getValor() {
         return valor;
     }
 
-    public void setValor(V valor) {
+    public void setValor(Object valor) {
         this.valor = valor;
     }
 
-    // Métodos internos (visibilidade de pacote) para o Grafo gerenciar o índice
-    int getÍndice() {
-        return índice;
+    public int getIndice() {
+        return indice;
     }
 
-    void setÍndice(int índice) {
-        this.índice = índice;
+    public void setIndice(int indice) {
+        this.indice = indice;
     }
 
     @Override

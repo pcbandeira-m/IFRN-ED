@@ -1,35 +1,35 @@
 package grafo;
 
-public class Aresta<V, E> {
-    private E valor;
-    private Vertice<V> origem;
-    private Vertice<V> destino;
+public class Aresta {
+    private Object valor;
+    private Vertice origem;
+    private Vertice destino;
     private boolean direcionada;
 
-    public Aresta(Vertice<V> origem, Vertice<V> destino, E valor, boolean direcionada) {
+    public Aresta(Vertice origem, Vertice destino, Object valor, boolean direcionada) {
         this.origem = origem;
         this.destino = destino;
         this.valor = valor;
         this.direcionada = direcionada;
     }
 
-    public E getValor() {
+    public Object getValor() {
         return valor;
     }
 
-    public void setValor(E valor) {
+    public void setValor(Object valor) {
         this.valor = valor;
     }
 
-    public Vertice<V> getOrigem() {
+    public Vertice getOrigem() {
         return origem;
     }
 
-    public Vertice<V> getDestino() {
+    public Vertice getDestino() {
         return destino;
     }
 
-    public boolean éDirecionada() {
+    public boolean eDirecionada() {
         return direcionada;
     }
 
